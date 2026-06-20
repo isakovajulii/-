@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Подарок для тебя 🎁</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1b0f29; --bg-soft:#341c49; --paper:#fbf1e4;
+    --gold:#f0b23e; --pink:#f2849a; --mint:#7fd8c4; --ink:#2a1b3d;
+    --light:#fbf1e4; --lilac:#c792ea;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(ellipse at top, var(--bg-soft), var(--bg) 75%);
+    color:var(--light); font-family:'Nunito',sans-serif;
+    min-height:100vh; overflow-x:hidden; -webkit-tap-highlight-color:transparent;
+    position:relative;
+  }
+  h1,h2,.display{font-family:'Pacifico',cursive;font-weight:400;line-height:1.25;}
+  .wrap{max-width:640px;margin:0 auto;padding:28px 20px 80px;position:relative;z-index:2;}
+  #confetti-canvas{position:fixed;inset:0;pointer-events:none;z-index:80;}
+
+  /* ===== Фоновые плавающие частицы (атмосфера) ===== */
+  .ambient{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none;}
+  .floaty{position:absolute;bottom:-40px;opacity:.35;animation:rise linear infinite;}
+  @keyframes rise{ to{ transform:translateY(-110vh) rotate(360deg); opacity:0; } }
+
+  /* ===== Звук ===== */
+  .sound-toggle{
+    position:fixed;bottom:18px;right:18px;z-index:90;
+    width:48px;height:48px;border-radius:50%;border:none;cursor:pointer;
+    background:var(--bg-soft);color:var(--light);font-size:1.3rem;
+    box-shadow:0 6px 16px rgba(0,0,0,.4); display:none;
+    align-items:center;justify-content:center;
+  }
+  .sound-toggle.show{display:flex;}
+
+  /* ===== Гирлянда-прогресс ===== */
+  .garland{display:flex;align-items:center;justify-content:center;max-width:520px;margin:0 auto 8px;padding-top:18px;}
+  .g-dot{width:16px;height:16px;border-radius:50%;background:#4a3360;border:2px solid #5c4476;flex:0 0 auto;transition:.4s;}
+  .g-dot.current{background:var(--gold);border-color:var(--gold);box-shadow:0 0 14px var(--gold);transform:scale(1.25);}
+  .g-dot.done{background:var(--mint);border-color:var(--mint);}
+  .g-line{flex:1 1 auto;height:2px;background:#4a3360;margin:0 4px;border-radius:2px;}
+  .g-line.done{background:var(--mint);}
+  .g-labels{display:flex;justify-content:space-between;max-width:560px;margin:0 auto 30px;font-size:.68rem;letter-spacing:.04em;text-transform:uppercase;color:#9d87b8;font-weight:700;padding:0 2px;}
+
+  .screen{display:none;animation:fadeUp .5s ease both;}
+  .screen.active{display:block;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+
+  .eyebrow{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mint);font-weight:800;margin:0 0 6px;}
+  h1.display{font-size:clamp(2rem,7vw,2.8rem);color:var(--gold);margin:0 0 10px;}
+  h2.display{font-size:clamp(1.6rem,6vw,2.2rem);color:var(--gold);margin:0 0 10px;}
+  p.lead{font-size:1.02rem;color:#e7d9f2;margin:0 0 22px;}
+
+  .btn{display:inline-block;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:800;font-size:1rem;
+    padding:14px 28px;border-radius:50px;background:linear-gradient(135deg,var(--gold),var(--pink));
+    color:var(--ink);box-shadow:0 8px 20px rgba(0,0,0,.3);transition:transform .2s, opacity .2s;}
+  .btn:hover{transform:translateY(-2px) scale(1.02);}
+  .btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none;}
+  .btn-row{text-align:center;margin-top:26px;}
+
+  .name-input{
+    display:block;width:100%;max-width:320px;margin:0 auto 20px;
+    padding:14px 18px;border-radius:50px;border:2px solid var(--mint);
+    background:var(--bg-soft);color:var(--light);font-family:'Nunito';font-weight:700;
+    font-size:1rem;text-align:center;outline:none;
+  }
+  .name-input::placeholder{color:#9d87b8;}
+  .name-input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(240,178,62,.2);}
+
+  /* ===== Обратный отсчёт ===== */
+  .countdown-num{font-family:'Pacifico',cursive;font-size:7rem;color:var(--gold);text-align:center;
+    animation:pulseNum .9s ease; text-shadow:0 0 40px rgba(240,178,62,.5);}
+  @keyframes pulseNum{0%{transform:scale(.4);opacity:0;}60%{transform:scale(1.15);opacity:1;}100%{transform:scale(1);}}
+
+  /* ===== Коробка ===== */
+  .box-stage{text-align:center;padding:6vh 0 0;}
+  .box-wrap{position:relative;width:240px;height:200px;margin:0 auto 26px;cursor:pointer;}
+  .box-glow{position:absolute;left:50%;top:55%;width:10px;height:10px;background:var(--gold);
+    border-radius:50%;transform:translate(-50%,-50%);filter:blur(20px);opacity:0;z-index:1;}
+  .box-body{position:absolute;bottom:0;left:10px;width:220px;height:130px;border-radius:8px;
+    background:linear-gradient(135deg,var(--pink),#d9657f);box-shadow:0 16px 30px rgba(0,0,0,.45);z-index:3;}
+  .box-lid{position:absolute;top:48px;left:0;width:240px;height:46px;border-radius:8px;
+    background:linear-gradient(135deg,var(--gold),#d99326);box-shadow:0 10px 18px rgba(0,0,0,.35);
+    z-index:4;transition:transform .9s cubic-bezier(.3,.9,.4,1), opacity .9s;}
+  .ribbon-v{position:absolute;left:50%;top:0;width:26px;height:100%;background:var(--mint);
+    transform:translateX(-50%);z-index:5;}
+  .ribbon-h{position:absolute;top:48px;left:0;width:100%;height:26px;background:var(--mint);z-index:5;}
+  .bow{position:absolute;top:18px;left:50%;transform:translateX(-50%);font-size:2.2rem;z-index:6;}
+  .box-wrap.opening .box-lid{transform:translateY(-260px) rotate(-30deg);opacity:0;}
+  .box-wrap.opening .bow{transform:translate(-50%,-260px) rotate(-30deg);opacity:0;transition:transform .9s, opacity .9s;}
+  .box-wrap.opening .box-glow{opacity:1;width:280px;height:280px;transition:opacity .5s, width .7s, height .7s;}
+  .hint-tap{color:#9d87b8;font-size:.9rem;margin-top:6px;}
+
+  /* ===== Карточки ===== */
+  .counter{text-align:center;font-weight:800;color:var(--mint);margin-bottom:16px;font-size:.9rem;letter-spacing:.03em;}
+  .card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+  .card{aspect-ratio:1;perspective:900px;background:none;border:none;padding:0;}
+  .card-inner{position:relative;width:100%;height:100%;transition:transform .65s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d;cursor:pointer;}
+  .card.flipped .card-inner{transform:rotateY(180deg);}
+  .card-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;}
+  .card-front{background:linear-gradient(155deg,var(--gold),var(--pink));box-shadow:0 6px 16px rgba(0,0,0,.3);}
+  .card-front .num{font-family:'Pacifico',cursive;font-size:1.5rem;color:var(--ink);}
+  .card-front .spark{font-size:.85rem;margin-top:2px;}
+  .card-back{background:var(--paper);color:var(--ink);transform:rotateY(180deg);box-shadow:0 6px 16px rgba(0,0,0,.3);font-size:.74rem;line-height:1.28;font-weight:700;overflow:auto;}
+  @media(min-width:480px){ .card-back{font-size:.85rem;} }
+
+  /* ===== Пожелания (длинный текст — аккордеон, не флип) ===== */
+  .wish-list{display:flex;flex-direction:column;gap:10px;}
+  .wish-card{background:var(--paper);border-radius:14px;overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.25);}
+  .wish-head{width:100%;border:none;background:linear-gradient(155deg,var(--gold),var(--pink));cursor:pointer;
+    padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font-family:'Nunito',sans-serif;font-weight:800;color:var(--ink);font-size:.92rem;text-align:left;}
+  .wish-head .arrow{transition:transform .3s;flex:0 0 auto;}
+  .wish-card.open .wish-head .arrow{transform:rotate(180deg);}
+  .wish-body{max-height:0;overflow:hidden;transition:max-height .45s ease;}
+  .wish-card.open .wish-body{max-height:1200px;}
+  .wish-body-inner{padding:14px 16px 18px;color:var(--ink);font-size:.86rem;line-height:1.55;white-space:pre-line;font-weight:600;}
+
+  /* ===== Контент уровня 21 ===== */
+  .unlock-content{text-align:left;margin-top:4px;}
+  .unlock-content h3{font-family:'Nunito',sans-serif;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:800;margin:18px 0 10px;}
+  .unlock-content ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .unlock-content li{font-size:.88rem;color:#e7d9f2;padding-left:20px;position:relative;line-height:1.4;}
+  .unlock-content li::before{content:'•';color:var(--mint);position:absolute;left:4px;font-weight:900;}
+  .stat-row{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:.88rem;font-weight:700;color:#e7d9f2;}
+  .stat-row .stat-val{color:var(--gold);font-weight:800;}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;}
+  .badge{background:rgba(127,216,196,.14);border:1px solid var(--mint);color:var(--light);font-size:.76rem;padding:7px 13px;border-radius:20px;font-weight:700;}
+
+  /* ===== Уровень 21 ===== */
+  .unlock-wrap{text-align:center;padding:30px 0 10px;}
+  .lock-btn{width:150px;height:150px;border-radius:50%;border:3px solid var(--mint);
+    background:var(--bg-soft);color:var(--light);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    box-shadow:0 0 0 6px rgba(127,216,196,.12);transition:transform .4s, box-shadow .4s;}
+  .lock-btn .lock-icon{font-size:1.8rem;}
+  .lock-btn .lock-num{font-family:'Pacifico',cursive;font-size:1.9rem;color:var(--mint);}
+  .lock-btn:active{transform:scale(.95);}
+  .lock-btn.opened{animation:popOpen .6s ease forwards;border-color:var(--gold);}
+  @keyframes popOpen{0%{transform:scale(1) rotate(0);}50%{transform:scale(1.18) rotate(8deg);}100%{transform:scale(1.05) rotate(0);box-shadow:0 0 40px var(--gold);}}
+  .hint{margin-top:16px;color:#9d87b8;font-size:.9rem;}
+  .reveal-panel{margin-top:24px;text-align:center;background:var(--bg-soft);border-radius:18px;padding:26px 20px;opacity:0;transform:translateY(10px);transition:.5s;}
+  .reveal-panel.show{opacity:1;transform:translateY(0);}
+  .reveal-panel.hidden-init{display:none;}
+
+  /* ===== Финал ===== */
+  .final-card{text-align:center;}
+  .photo-frame{position:relative;max-width:380px;margin:0 auto 22px;background:var(--paper);padding:14px 14px 36px;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.4);transform:rotate(-1.5deg);}
+  .photo-frame img{width:100%;border-radius:2px;display:block;}
+  .tape{position:absolute;width:54px;height:22px;background:rgba(242,168,195,.85);top:-10px;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,.25);}
+  .tape-l{left:18px;transform:rotate(-8deg);}
+  .tape-r{right:18px;transform:rotate(8deg);}
+  .final-msg{color:#e7d9f2;font-size:1rem;max-width:440px;margin:0 auto;}
+
+  .intro{text-align:center;padding-top:8vh;}
+  .intro .big-emoji{font-size:3.4rem;margin-bottom:6px;}
+  footer.note{text-align:center;color:#6e5a86;font-size:.72rem;margin-top:50px;}
+</style>
+</head>
+<body>
+
+<div class="ambient" id="ambient"></div>
+<canvas id="confetti-canvas"></canvas>
+<button class="sound-toggle" id="soundToggle" title="Звук">🔇</button>
+
+<!-- Фоновая музыка и музыка финала. Положи рядом с index.html файлы
+     background.mp3 и final.mp3 — они подключатся автоматически.
+     Если файлов нет, сайт сам включит сгенерированную мелодию (запасной вариант). -->
+<audio id="bgAudio" loop preload="auto"><source src="background.mp3" type="audio/mpeg"></audio>
+<audio id="finalAudio" preload="auto"><source src="final.mp3" type="audio/mpeg"></audio>
+
+<div id="garlandWrap" style="display:none;">
+  <div class="garland" id="garland">
+    <div class="g-dot current" data-i="0"></div><div class="g-line" data-i="0"></div>
+    <div class="g-dot" data-i="1"></div><div class="g-line" data-i="1"></div>
+    <div class="g-dot" data-i="2"></div><div class="g-line" data-i="2"></div>
+    <div class="g-dot" data-i="3"></div>
+  </div>
+  <div class="g-labels"><span>Комплименты</span><span>Пожелания</span><span>Сюрприз</span><span>Подарок</span></div>
+</div>
+
+<div class="wrap">
+
+  <!-- ЭКРАН 0: ИМЯ -->
+  <section class="screen active intro" id="screen-name">
+    <div class="big-emoji">🎁</div>
+    <h1 class="display">Это подарок<br>для тебя</h1>
+    <p class="lead">Но сначала... как тебя зовут, именинница?</p>
+    <input type="text" class="name-input" id="nameInput" placeholder="Введи своё имя" maxlength="20">
+    <div class="btn-row"><button class="btn" id="nameBtn">Начать</button></div>
+  </section>
+
+  <!-- ЭКРАН 1: ОБРАТНЫЙ ОТСЧЁТ -->
+  <section class="screen intro" id="screen-countdown">
+    <p class="lead" id="countdownLabel">Готовим подарок к открытию...</p>
+    <div class="countdown-num" id="countdownNum">3</div>
+  </section>
+
+  <!-- ЭКРАН 2: КОРОБКА -->
+  <section class="screen box-stage" id="screen-box">
+    <h2 class="display" id="boxTitle">Можно открывать!</h2>
+    <div class="box-wrap" id="boxWrap">
+      <div class="box-glow"></div>
+      <div class="box-lid" id="boxLid"></div>
+      <div class="ribbon-v"></div>
+      <div class="ribbon-h"></div>
+      <div class="bow">🎀</div>
+      <div class="box-body"></div>
+    </div>
+    <p class="hint-tap">нажми на коробку</p>
+  </section>
+
+  <!-- ЭКРАН 3: КОМПЛИМЕНТЫ -->
+  <section class="screen" id="screen-1">
+    <p class="eyebrow">Уровень 1</p>
+    <h2 class="display">Комплименты</h2>
+    <p class="lead">Нажимай на карточки одну за другой.</p>
+    <p class="counter">Открыто: <span id="count1">0</span>/9</p>
+    <div class="card-grid" id="grid1"></div>
+    <div class="btn-row"><button class="btn" id="toLevel2" disabled>Дальше → Пожелания</button></div>
+  </section>
+
+  <!-- ЭКРАН 4: ПОЖЕЛАНИЯ -->
+  <section class="screen" id="screen-2">
+    <p class="eyebrow">Уровень 2</p>
+    <h2 class="display">Пожелания</h2>
+    <p class="lead">Это то, что я искренне хочу для тебя.</p>
+    <p class="counter">Открыто: <span id="count2">0</span>/10</p>
+    <div class="wish-list" id="grid2"></div>
+    <div class="btn-row"><button class="btn" id="toLevel3" disabled>Дальше → Сюрприз</button></div>
+  </section>
+
+  <!-- ЭКРАН 5: 21 -->
+  <section class="screen" id="screen-3">
+    <p class="eyebrow">Уровень 3 · секретный</p>
+    <h2 class="display">Особый уровень</h2>
+    <div class="unlock-wrap">
+      <button class="lock-btn" id="unlockBtn">
+        <span class="lock-icon">🔒</span><span class="lock-num">21</span>
+      </button>
+      <p class="hint">Нажми на замок, чтобы разблокировать уровень</p>
+    </div>
+    <div class="reveal-panel hidden-init" id="revealPanel">
+      <h2 class="display" id="unlockTitle" style="color:var(--mint)"></h2>
+      <div class="unlock-content" id="unlockContent"></div>
+      <div class="btn-row"><button class="btn" id="toFinal">Дальше → Подарок</button></div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 6: ПОДАРОК -->
+  <section class="screen" id="screen-4">
+    <p class="eyebrow">Финал</p>
+    <div class="final-card">
+      <h2 class="display" id="finalTitle" style="font-size:clamp(1.8rem,7vw,2.6rem)"></h2>
+      <div class="photo-frame">
+        <div class="tape tape-l"></div><div class="tape tape-r"></div>
+        <img id="giftImg" alt="Подарок">
+      </div>
+      <p class="final-msg">Обнимаю крепко-крепко. Спасибо, что ты есть. С праздником! 💛</p>
+    </div>
+  </section>
+
+  <footer class="note">сделано с любовью, специально для тебя</footer>
+</div>
+
+<script>
+/* ======================= НАСТРОЙКИ — ОТРЕДАКТИРУЙ ПЕРЕД ОТПРАВКОЙ ======================= */
+const IMG_SRC = "gift.jpg"; // ⚠️ путь к фото-подарку — не забудь загрузить gift.jpg на GitHub рядом с этим html
+let NAME = "Именинница"; // заменится тем, что введёт человек на первом экране
+
+/* ======================= ТЕКСТЫ ======================= */
+const compliments = [
+  "Твоя уверенность вдохновляет окружающих становиться лучше.",
+  "Ты из тех людей, рядом с которыми становится спокойнее и светлее.",
+  "Твои идеи и творческий потанцевал — неземного уровня.",
+  "У тебя есть способность превращать мечты в цели, а цели — в достижения.",
+  "Твоя красота заметна сразу, но именно твой характер заставляет восхищаться тобой по-настоящему.",
+  "Мир становится лучше благодаря таким людям, как ты.",
+  "Ты умеешь быть сильной, не теряя своей нежности.",
+  "Ты создаёшь вокруг себя атмосферу, в которой хочется жить, мечтать и развиваться.",
+  "Согласно данным будущего, вероятность встретить такую девушку — менее 0,001%."
+];
+
+/* Пожелания собираются функцией, а не константой — чтобы успеть подставить
+   имя именинницы (NAME), которое она вводит на первом экране, в пожелание №8 */
+function getWishes(){
+  return [
+`Пусть с каждым годом ты всё больше убеждаешься в том, что самые важные вещи в жизни нельзя измерить цифрами: искренность, любовь, доверие, доброта и люди, которые остаются рядом несмотря ни на что.
+
+Желаю тебе не потерять способность мечтать, удивляться миру и верить в хорошее. Пусть судьба бережно ведёт тебя к тому будущему, которого ты действительно заслуживаешь.`,
+`Желаю, чтобы жизнь никогда не превращалась для тебя в бесконечную гонку за результатами. Пусть среди всех целей, планов и достижений всегда остаётся место для счастья, спокойных вечеров, любимых людей и моментов, ради которых хочется жить.
+
+Пусть каждый новый год твоей жизни приносит не только успех, но и внутреннюю гармонию.`,
+`Желаю тебе сохранить свою доброту в мире, который не всегда бывает добрым. Сохранить своё большое сердце среди людей, которые иногда разочаровывают. Сохранить веру в себя даже тогда, когда путь кажется сложным.
+
+Пусть всё хорошее, что ты отдаёшь людям, обязательно возвращается к тебе в ещё большем размере.`,
+`Пусть впереди будет много дорог, но каждая из них ведёт не просто к достижениям, а к настоящему счастью. Пусть рядом всегда будут люди, с которыми можно быть собой. И пусть однажды ты посмотришь на свою жизнь и поймёшь, что всё сложилось даже лучше, чем когда-то мечталось.`,
+`Желаю тебе никогда не сомневаться в своей ценности. Не потому что ты красивая, успешная или талантливая, а потому что ты — это ты.
+
+Пусть жизнь будет щедрой на добрые встречи, искренние улыбки, неожиданные чудеса и людей, которые будут любить тебя именно такой, какая ты есть.`,
+`Желаю тебе прожить этот год не идеально, а счастливо. Не стараться всё контролировать, не переживать из-за каждой ошибки, не откладывать радость на потом.
+
+Пусть будет больше спонтанных поездок, смешных историй, вкусных завтраков, искренних разговоров и моментов, когда ты вдруг понимаешь: «Как же хорошо жить».`,
+`Желаю тебе встречать людей, рядом с которыми не нужно притворяться. Чтобы тебя любили не за достижения, не за красоту и не за успехи, а просто за то, какая ты есть.
+
+Пусть в твоей жизни будет много тепла, лёгкости и уверенности в том, что всё самое важное обязательно случится вовремя.`,
+`${NAME}, я хочу пожелать тебе не только исполнения желаний, но и смелости загадывать новые.
+
+Пусть жизнь будет интереснее планов, счастливее ожиданий и добрее страхов. И пусть однажды ты поймаешь себя на мысли, что живёшь именно той жизнью, о которой когда-то мечтала.`,
+`Желаю тебе такого уровня счастья, чтобы оно слегка раздражало окружающих. Чтобы зеркало каждый день подтверждало твою красоту, весы вели себя воспитанно, будильник не был врагом, а все хорошие события приходили вовремя и желательно пачками.
+
+И пусть жизнь регулярно напоминает тебе, какая ты невероятная.`,
+`Если бы можно было заглянуть на много лет вперёд, я уверена, что там осталась бы всё та же девушка с большим сердцем, которая помогает людям, вдохновляет их и делает этот мир немного лучше.
+
+Поэтому в твой день рождения я хочу пожелать тебе самого главного: не потерять себя среди всех целей и достижений. Беречь свою доброту, свои мечты и свою способность видеть красоту даже там, где другие её не замечают.
+
+Пусть жизнь отвечает тебе той же заботой, которую ты даришь людям каждый день. Пусть рядом будут те, кто станет твоей опорой, а впереди ждут только те истории, которые захочется вспоминать с улыбкой.
+
+И пусть будущее окажется ещё прекраснее, чем ты можешь представить сегодня. 💜✨`
+  ];
+}
+
+/* ======================= ФОНОВЫЕ ЧАСТИЦЫ ======================= */
+const emojis=['✨','🎈','💛','🌸','⭐'];
+const ambient = document.getElementById('ambient');
+for(let i=0;i<14;i++){
+  const el=document.createElement('span');
+  el.className='floaty';
+  el.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+  el.style.left=Math.random()*100+'%';
+  el.style.fontSize=(14+Math.random()*16)+'px';
+  el.style.animationDuration=(10+Math.random()*14)+'s';
+  el.style.animationDelay=(Math.random()*14)+'s';
+  ambient.appendChild(el);
+}
+
+/* ======================= КОНФЕТТИ ======================= */
+const canvas = document.getElementById('confetti-canvas');
+const ctx = canvas.getContext('2d');
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight;}
+window.addEventListener('resize',resize); resize();
+let particles=[], animating=false;
+function burstConfetti(count=140){
+  const colors=['#f0b23e','#f2849a','#7fd8c4','#fbf1e4','#c792ea'];
+  for(let i=0;i<count;i++){
+    particles.push({
+      x: innerWidth/2 + (Math.random()-0.5)*260, y: innerHeight*0.32,
+      vx:(Math.random()-0.5)*9, vy:Math.random()*-7-4,
+      size:Math.random()*9+4, color:colors[Math.floor(Math.random()*colors.length)],
+      rot:Math.random()*360, vr:(Math.random()-0.5)*10,
+      life:0, maxLife:100+Math.random()*40, shape: Math.random()>0.5?'rect':'circle'
+    });
+  }
+  if(!animating){animating=true;requestAnimationFrame(loop);}
+}
+function loop(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p=>{
+    p.vy+=0.18; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; p.life++;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+    ctx.globalAlpha = Math.max(0,1-p.life/p.maxLife); ctx.fillStyle=p.color;
+    if(p.shape==='rect') ctx.fillRect(-p.size/2,-p.size/4,p.size,p.size/2);
+    else { ctx.beginPath(); ctx.arc(0,0,p.size/2,0,7); ctx.fill(); }
+    ctx.restore();
+  });
+  particles = particles.filter(p=>p.life<p.maxLife && p.y<canvas.height+50);
+  if(particles.length>0) requestAnimationFrame(loop); else animating=false;
+}
+
+/* ======================= МУЗЫКА =======================
+   Приоритет: твои собственные файлы background.mp3 (фон) и final.mp3 (на финальном экране).
+   Положи их рядом с index.html — больше ничего трогать не нужно.
+   Если файлов нет (или браузер не смог их загрузить) — автоматически включится
+   запасная мелодия, которая генерируется прямо в браузере, без файлов.
+*/
+const bgAudio = document.getElementById('bgAudio');
+const finalAudio = document.getElementById('finalAudio');
+let bgFileOK = true, finalFileOK = true, usingFileAudio = false;
+bgAudio.addEventListener('error', ()=>{ bgFileOK=false; });
+finalAudio.addEventListener('error', ()=>{ finalFileOK=false; });
+
+let audioCtx=null, masterGain=null, musicTimer=null, muted=true;
+const melody = [523.25,659.25,783.99,1046.50,783.99,659.25,587.33,783.99]; // C5 E5 G5 C6 G5 E5 D5 G5
+let noteIndex=0;
+function playNote(freq){
+  const osc=audioCtx.createOscillator();
+  const g=audioCtx.createGain();
+  osc.type='sine'; osc.frequency.value=freq;
+  g.gain.value=0; osc.connect(g); g.connect(masterGain);
+  const t=audioCtx.currentTime;
+  g.gain.linearRampToValueAtTime(0.5,t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.001,t+0.32);
+  osc.start(t); osc.stop(t+0.34);
+}
+function scheduleNote(){
+  playNote(melody[noteIndex % melody.length]);
+  noteIndex++;
+  musicTimer=setTimeout(scheduleNote, 320);
+}
+function startGeneratedMelody(){
+  if(!audioCtx){
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    masterGain=audioCtx.createGain(); masterGain.gain.value=0.16; masterGain.connect(audioCtx.destination);
+  }
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  if(!musicTimer) scheduleNote();
+}
+function startMusic(){
+  document.getElementById('soundToggle').textContent='🔊';
+  muted=false;
+  if(bgFileOK){
+    bgAudio.volume=0.5;
+    bgAudio.play().then(()=>{ usingFileAudio=true; }).catch(()=>{ bgFileOK=false; usingFileAudio=false; startGeneratedMelody(); });
+  } else {
+    usingFileAudio=false; startGeneratedMelody();
+  }
+}
+function toggleMusic(){
+  if(!audioCtx && !usingFileAudio){ startMusic(); return; }
+  muted=!muted;
+  if(usingFileAudio){ bgAudio.muted=muted; finalAudio.muted=muted; }
+  if(masterGain) masterGain.gain.value = muted?0:0.16;
+  document.getElementById('soundToggle').textContent = muted?'🔇':'🔊';
+}
+document.getElementById('soundToggle').addEventListener('click', toggleMusic);
+function playFinalMusic(){
+  if(finalFileOK){
+    if(usingFileAudio) bgAudio.pause();
+    finalAudio.volume=0.5; finalAudio.muted=muted;
+    finalAudio.play().catch(()=>{ finalFileOK=false; });
+  }
+  // если файла финальной музыки нет — просто продолжает играть то, что уже играло
+}
+
+/* ======================= НАВИГАЦИЯ ======================= */
+function showScreen(id, step){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(step!==undefined) setGarland(step);
+}
+function setGarland(step){
+  document.querySelectorAll('.g-dot').forEach(d=>{
+    const i=+d.dataset.i; d.classList.remove('current','done');
+    if(i<step) d.classList.add('done'); else if(i===step) d.classList.add('current');
+  });
+  document.querySelectorAll('.g-line').forEach(l=>{
+    const i=+l.dataset.i; l.classList.toggle('done', i<step);
+  });
+}
+
+/* ======================= ЭКРАН ИМЯ → ОТСЧЁТ ======================= */
+document.getElementById('nameBtn').addEventListener('click', ()=>{
+  const v = document.getElementById('nameInput').value.trim();
+  if(v) NAME = v;
+  buildWishList('grid2', getWishes(), 'count2', 'toLevel3');
+  document.getElementById('soundToggle').classList.add('show');
+  startMusic(); // запускаем по жесту пользователя — браузеры это разрешают
+  showScreen('screen-countdown');
+  runCountdown();
+});
+
+function runCountdown(){
+  const seq = ['3','2','1','🎉'];
+  const numEl = document.getElementById('countdownNum');
+  const labelEl = document.getElementById('countdownLabel');
+  let i=0;
+  labelEl.textContent = `Готовим подарок к открытию, ${NAME}...`;
+  function step(){
+    numEl.textContent = seq[i];
+    numEl.style.animation='none'; void numEl.offsetWidth; numEl.style.animation='pulseNum .9s ease';
+    i++;
+    if(i<seq.length){ setTimeout(step, 900); }
+    else { setTimeout(()=>{
+        document.getElementById('boxTitle').textContent = `Открывай, ${NAME}!`;
+        showScreen('screen-box');
+      }, 700); }
+  }
+  step();
+}
+
+/* ======================= КОРОБКА ======================= */
+document.getElementById('boxWrap').addEventListener('click', function(){
+  if(this.classList.contains('opening')) return;
+  this.classList.add('opening');
+  burstConfetti(160);
+  setTimeout(()=>{
+    document.getElementById('garlandWrap').style.display='block';
+    showScreen('screen-1', 0);
+  }, 750);
+}, {once:false});
+
+/* ======================= ГЕНЕРАЦИЯ КАРТОЧЕК ======================= */
+function buildLevel(gridId, items, counterId, nextBtnId){
+  const grid = document.getElementById(gridId);
+  let opened = 0;
+  items.forEach((text,idx)=>{
+    const card = document.createElement('button');
+    card.className='card'; card.type='button';
+    card.innerHTML = `
+      <div class="card-inner">
+        <div class="card-face card-front"><span class="num">${idx+1}</span><span class="spark">✦</span></div>
+        <div class="card-face card-back"><p style="margin:0">${text}</p></div>
+      </div>`;
+    card.addEventListener('click', ()=>{
+      if(!card.classList.contains('flipped')){
+        card.classList.add('flipped');
+        opened++;
+        document.getElementById(counterId).textContent = opened;
+        if(opened===items.length){
+          document.getElementById(nextBtnId).disabled=false;
+          burstConfetti(70);
+        }
+      }
+    });
+    grid.appendChild(card);
+  });
+}
+buildLevel('grid1', compliments, 'count1', 'toLevel2');
+
+/* Пожелания — длинные, поэтому рендерятся как разворачивающийся список, а не флип-карточки */
+function buildWishList(gridId, items, counterId, nextBtnId){
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = '';
+  let opened = 0;
+  items.forEach((text,idx)=>{
+    const wrap = document.createElement('div');
+    wrap.className = 'wish-card';
+    wrap.innerHTML = `
+      <button type="button" class="wish-head">
+        <span>Пожелание ${idx+1} ✦</span><span class="arrow">▾</span>
+      </button>
+      <div class="wish-body"><div class="wish-body-inner">${text}</div></div>`;
+    const head = wrap.querySelector('.wish-head');
+    head.addEventListener('click', ()=>{
+      const wasOpen = wrap.classList.contains('open');
+      if(!wasOpen){
+        wrap.classList.add('open');
+        opened++;
+        document.getElementById(counterId).textContent = opened;
+        if(opened===items.length){
+          document.getElementById(nextBtnId).disabled=false;
+          burstConfetti(70);
+        }
+      } else {
+        wrap.classList.remove('open');
+      }
+    });
+    grid.appendChild(wrap);
+  });
+}
+
+document.getElementById('toLevel2').addEventListener('click', ()=> showScreen('screen-2', 1));
+document.getElementById('toLevel3').addEventListener('click', ()=> showScreen('screen-3', 2));
+document.getElementById('toFinal').addEventListener('click', ()=> showScreen('screen-4', 3));
+
+/* ======================= СОДЕРЖИМОЕ УРОВНЯ 21 ======================= */
+const unlockAbilities = [
+  "Умение покупать себе что-то дорогое и говорить: «Я заслужила».",
+  "Навык распознавания красных флагов на расстоянии до 5 км.",
+  "Иммунитет к чужому мнению +25%.",
+  "Уровень самоиронии +10.",
+  "Скорость восстановления после тяжёлой недели увеличена.",
+  "Способность уходить из токсичных ситуаций без объяснительной записки.",
+  "Возможность говорить «нет» без чувства вины.",
+  "Автоматическая генерация красивых фотографий в случайные моменты.",
+  "Доступ к секретному режиму «Мне всё равно, что подумают другие»."
+];
+const unlockStats = [
+  {icon:'❤️', label:'Доброта', value:'+100'},
+  {icon:'✨', label:'Красота', value:'+1000'},
+  {icon:'🧠', label:'Мудрость', value:'+21'},
+  {icon:'🩺', label:'Профессионализм', value:'+50'},
+  {icon:'🌸', label:'Женственность', value:'+999'},
+  {icon:'😎', label:'Харизма', value:'+∞'}
+];
+const unlockAchievements = [
+  "Пережила ещё один год и стала ещё прекраснее",
+  "Главная героиня собственной истории",
+  "Человек, который делает мир красивее",
+  "Любимица друзей и пациентов",
+  "Спасатель нервных клеток окружающих",
+  "21 год абсолютной уникальности"
+];
+
+document.getElementById('unlockBtn').addEventListener('click', function(){
+  this.classList.add('opened');
+  this.querySelector('.lock-icon').textContent='🔓';
+  this.disabled = true;
+  burstConfetti(140);
+
+  document.getElementById('unlockTitle').textContent = `${NAME.toUpperCase()} → УРОВЕНЬ 21`;
+
+  let html = '<h3>🔓 Разблокированы новые возможности</h3><ul>';
+  unlockAbilities.forEach(t=> html += `<li>${t}</li>`);
+  html += '</ul><h3>📈 Улучшены характеристики</h3>';
+  unlockStats.forEach(s=> html += `<div class="stat-row"><span>${s.icon} ${s.label}</span><span class="stat-val">${s.value}</span></div>`);
+  html += '<h3>🏆 Новые достижения</h3><div class="badges">';
+  unlockAchievements.forEach(a=> html += `<span class="badge">🏅 «${a}»</span>`);
+  html += '</div>';
+  document.getElementById('unlockContent').innerHTML = html;
+
+  setTimeout(()=>{
+    const panel = document.getElementById('revealPanel');
+    panel.classList.remove('hidden-init');
+    requestAnimationFrame(()=>panel.classList.add('show'));
+  }, 500);
+});
+
+/* ======================= ФИНАЛЬНЫЙ ЭКРАН ======================= */
+const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500">
+     <rect width="100%" height="100%" fill="#fbf1e4"/>
+     <text x="50%" y="46%" font-size="26" font-family="Arial" fill="#2a1b3d" text-anchor="middle">Сюда будет</text>
+     <text x="50%" y="56%" font-size="26" font-family="Arial" fill="#2a1b3d" text-anchor="middle">твоя фотография 🎁</text>
+   </svg>`);
+const giftImg = document.getElementById('giftImg');
+giftImg.onerror = ()=>{ giftImg.onerror=null; giftImg.src = PLACEHOLDER; };
+
+/* финальный заголовок обновляем непосредственно при показе финального экрана */
+const finalObserver = new MutationObserver(()=>{
+  if(document.getElementById('screen-4').classList.contains('active')){
+    document.getElementById('finalTitle').textContent = `С днём рождения, ${NAME}! 🎉`;
+    giftImg.src = IMG_SRC || PLACEHOLDER;
+    burstConfetti(180);
+  }
+});
+finalObserver.observe(document.getElementById('screen-4'), {attributes:true});
+</script>
+</body>
+</html>
